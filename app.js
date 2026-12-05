@@ -1,5 +1,5 @@
 /**
- * SpendWise — Interactive Expense & Budget Visualizer
+ * SpendWise â€” Interactive Expense & Budget Visualizer
  * Core Application Engine & State Controller
  */
 
@@ -254,7 +254,7 @@ function generateSampleTransactions() {
     },
     {
       id: 'tx-' + Math.random().toString(36).substr(2, 9),
-      title: 'Trader Joe’s Groceries',
+      title: 'Trader Joeâ€™s Groceries',
       amount: 164.20,
       type: 'expense',
       category: 'Food & Dining',
@@ -1079,27 +1079,30 @@ function exportTransactionsToCsv() {
     return;
   }
 
-  const headers = ['ID', 'Date', 'Type', 'Category', 'Description', 'Amount'];
-  const rows = state.transactions.map(t => [
-    `"${t.id}"`,
-    `"${t.date}"`,
-    `"${t.type}"`,
-    `"${t.category}"`,
-    `"${(t.title || '').replace(/"/g, '""')}"`,
-    t.amount
-  ]);
+  const csvCell = (value) => {
+    let text = String(value ?? '').replace(/[\r\n]+/g, ' ');
+    if (/^[=+\-@]/.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
+  };
 
-  const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-  const encodedUri = encodeURI(csvContent);
+  const headers = ['ID', 'Date', 'Type', 'Category', 'Description', 'Amount'];
+  const rows = state.transactions.map((t) => [
+    t.id, t.date, t.type, t.category, t.title || '', t.amount
+  ]);
+  const csv = '\uFEFF' + [headers, ...rows]
+    .map((row) => row.map(csvCell).join(','))
+    .join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  link.setAttribute('href', encodedUri);
-  link.setAttribute('download', `SpendWise_Export_${new Date().toISOString().split('T')[0]}.csv`);
+  link.href = url;
+  link.download = 'SpendWise_Export_' + new Date().toISOString().split('T')[0] + '.csv';
   document.body.appendChild(link);
   link.click();
-  document.body.removeChild(link);
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   showToast('CSV export downloaded.', 'success');
 }
-
 // =============================================================================
 // 12. TOAST NOTIFICATIONS HELPER
 // =============================================================================
@@ -1279,3 +1282,4 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
